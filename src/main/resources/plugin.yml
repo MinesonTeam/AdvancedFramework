@@ -1,0 +1,6 @@
+name: ${pluginName}
+version: ${version}
+main: ${mainClass}
+api-version: ${apiVersion}
+authors: [Hxncus]
+website: ${website}

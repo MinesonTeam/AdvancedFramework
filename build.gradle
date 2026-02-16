@@ -1,0 +1,104 @@
+plugins {
+    id 'java'
+    id 'io.github.goooler.shadow' version '8.1.8'
+}
+
+// gradle.properties
+group = project.property("pluginGroup")
+version = project.property("pluginVersion")
+
+repositories {
+    mavenCentral()
+    mavenLocal()
+    maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
+    maven { url = 'https://oss.sonatype.org/content/repositories/snapshots' }
+    maven { url = 'https://storehouse.okaeri.eu/repository/maven-public/' }
+    maven {
+        name = "spigotmc-repo"
+        url = "https://hub.spigotmc.org/nexus/content/repositories/snapshots/"
+    }
+    maven {
+        name = "sonatype"
+        url = "https://oss.sonatype.org/content/groups/public/"
+    }
+}
+
+dependencies {
+    // Spigot API
+    compileOnly "org.spigotmc:spigot-api:${project.spigotVersion}-R0.1-SNAPSHOT"
+
+    // Lombok
+    compileOnly "org.projectlombok:lombok:${project.lombokVersion}"
+    annotationProcessor "org.projectlombok:lombok:${project.lombokVersion}"
+
+    // BStats
+    implementation "org.bstats:bstats-bukkit:${project.bstatsVersion}"
+
+    // Testing
+    testImplementation "org.junit.jupiter:junit-jupiter:${project.junitVersion}"
+    testImplementation "org.mockito:mockito-core:${project.mockitoVersion}"
+    compileOnly "org.spigotmc:spigot-api:1.20.2-R0.1-SNAPSHOT"
+}
+
+java {
+    def javaVer = Integer.parseInt(project.property("javaVersion"))
+    toolchain.languageVersion = JavaLanguageVersion.of(javaVer)
+    withJavadocJar()
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = project.property("projectEncoding")
+}
+
+shadowJar {
+    archiveClassifier.set("")
+    archiveFileName.set("${project.pluginName}-${project.version}.jar")
+    
+    relocate "org.bstats", "${project.group}.${project.name.toLowerCase()}.libs.bstats"
+}
+
+build.dependsOn shadowJar
+
+tasks.register('copyToDev') {
+    dependsOn shadowJar
+
+    doLast {
+        def jarFile = shadowJar.archiveFile.get().asFile
+        def targetDir = file('C:/Users/User/Desktop/minecraft servers/purpur-1.16.5/plugins')
+
+        if (!targetDir.exists()) {
+            targetDir.mkdirs()
+        }
+
+        copy {
+            from jarFile
+            into targetDir
+        }
+
+        println "✅ Plugin copied to test server: ${jarFile.name}"
+    }
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
+
+processResources {
+    def props = [
+            apiVersion: "1.13",
+            description: project.findProperty("description") ?: "No description",
+            mainClass: "${project.group}.${project.name.toLowerCase()}.${project.name}",
+            pluginName: project.property("pluginName"),
+            pluginNameLower: project.property("pluginName").toString().toLowerCase(),
+            version: version,
+            website: project.property("website").toString()
+    ]
+
+    inputs.properties props
+    filteringCharset 'UTF-8'
+    
+    filesMatching(['plugin.yml', 'paper-plugin.yml']) {
+        expand props
+    }
+}
